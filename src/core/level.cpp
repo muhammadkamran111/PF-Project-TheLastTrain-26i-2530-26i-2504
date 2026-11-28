@@ -118,8 +118,7 @@ bool loadBuildingMap(const char* filename, char horizontalConn[NUM_FLOORS][ROOMS
 
         for (int a = 0; line[a] != '\0' && foundRooms < ROOMS_PER_FLOOR; a++) //A loop to find the starting position of each room in the line
         {
-            if (line[a] == 'F' && line[a + 1] == (char)('1' + foundFloor) &&
-                line[a + 2] == '-' && line[a + 3] == 'R') 
+            if (line[a] == 'F' && line[a + 1] == (char)('1' + foundFloor) && line[a + 2] == '-' && line[a + 3] == 'R') 
             {
                 roomStartPos[foundRooms] = a;
                 foundRooms++;
@@ -141,7 +140,7 @@ bool loadBuildingMap(const char* filename, char horizontalConn[NUM_FLOORS][ROOMS
 
             for (int b = startScan; b < endScan; b++) 
             {
-                if (line[b] == 'L' && line[b + 1] == '1') //L1 is not a connection:
+                if (line[b] == 'L' && line[b + 1] == '1') //L1 is not a connection, it is a lift:
                 {
                    
                     conn = CONN_NONE;
@@ -236,10 +235,12 @@ bool loadInitialState(const char* filename, int& playerFloor, int& playerRoom, i
         if (startsWith(line, "INITIAL_ENERGY:")) 
         {
             energy = readIntAfterColon(line, INITIAL_ENERGY);
-        } else if (startsWith(line, "INITIAL_TIME:")) 
+        } 
+        else if (startsWith(line, "INITIAL_TIME:")) 
         {
             time = readIntAfterColon(line, INITIAL_TIME);
-        } else if (startsWith(line, "INITIAL_SCORE:")) 
+        } 
+        else if (startsWith(line, "INITIAL_SCORE:")) 
         {
             score = readIntAfterColon(line, INITIAL_SCORE);
         }
@@ -248,6 +249,175 @@ bool loadInitialState(const char* filename, int& playerFloor, int& playerRoom, i
     file.close();
     return true;
 }
+
+//Validation of Starting room and all 20 rooms are reachable:
+
+bool validateStartingRoom(int startFloor, int startRoom, const char horizontalConn[NUM_FLOORS][ROOMS_PER_FLOOR - 1])
+{
+    if (startFloor < 1 || startFloor > NUM_FLOORS || startRoom < 1 || startRoom > ROOMS_PER_FLOOR)
+    {
+        return false;
+    }
+
+    bool visited[NUM_FLOORS][ROOMS_PER_FLOOR];
+    for (int a = 0; a < NUM_FLOORS; a++) 
+    {
+        for (int b = 0; b < ROOMS_PER_FLOOR; b++) 
+        {
+            visited[a][b] = false;
+        }
+    }
+
+    visited[startFloor - 1][startRoom - 1] = true;
+    bool changed = true;
+
+     while (changed) 
+    {
+        changed = false;
+        for (int a = 0; a < NUM_FLOORS; a++) 
+        {
+            for (int b = 0; b < ROOMS_PER_FLOOR; b++) 
+            {
+                if (!visited[a][b]) 
+                {
+                    continue;
+                }
+
+                // 1. Check right neighbor (Door, Window, or Locked Door)
+                if (b < ROOMS_PER_FLOOR - 1 && !visited[a][b + 1]) 
+                {
+                    char conn = horizontalConn[a][b];
+                    if (conn == CONN_DOOR || conn == CONN_WINDOW || conn == CONN_LOCKED_DOOR) 
+                    {
+                        visited[a][b + 1] = true;
+                        changed = true;
+                    }
+                }
+
+                // 2. Check left neighbor
+                if (b > 0 && !visited[a][b - 1]) 
+                {
+                    char conn = horizontalConn[a][b - 1];
+                    if (conn == CONN_DOOR || conn == CONN_WINDOW || conn == CONN_LOCKED_DOOR) 
+                    {
+                        visited[a][b - 1] = true;
+                        changed = true;
+                    }
+                }
+
+                // 3. Staircases in Room 1 (b == 0): S1 (F1<->F2), S2 (F2<->F3), S3 (F4<->F5)
+                if (b == 0) 
+                {
+                    if (a == 0 && !visited[1][0]) 
+                    {
+                         visited[1][0] = true; 
+                         changed = true; 
+                    }
+                    if (a == 1 && !visited[0][0])
+                    {
+                         visited[0][0] = true; 
+                         changed = true; 
+                    }
+                    if (a == 1 && !visited[2][0]) 
+                    {
+                         visited[2][0] = true; 
+                         changed = true; 
+                    }
+                    if (a == 2 && !visited[1][0])
+                    { 
+                        visited[1][0] = true; 
+                        changed = true; 
+                    }
+                    if (a == 3 && !visited[4][0]) 
+                    { 
+                        visited[4][0] = true; 
+                        changed = true; 
+                    }
+                    if (a == 4 && !visited[3][0]) 
+                    { 
+                        visited[3][0] = true; 
+                        changed = true; 
+                    }
+                }
+
+                // 4. Lift 1 connects F1(R2/R3) and F2(R2/R3)
+                if ((a == 0 || a == 1) && (b == 1 || b == 2)) 
+                {
+                    for (int c = 0; c <= 1; c++) 
+                    {
+                        if (!visited[c][1]) 
+                        { 
+                            visited[c][1] = true; 
+                            changed = true; 
+                        }
+                        if (!visited[c][2]) 
+                        { 
+                            visited[c][2] = true; 
+                            changed = true; 
+                        }
+                    }
+                }
+
+                // 5. Lift 2 connects F2-R4, F4-R4, F5-R4 (b == 3)
+                if (b == 3 && (a == 1 || a == 3 || a == 4)) {
+                    if (!visited[1][3]) 
+                    { 
+                        visited[1][3] = true; changed = true; 
+                    }
+                    if (!visited[3][3]) 
+                    { 
+                        visited[3][3] = true; changed = true; 
+                    }
+                    if (!visited[4][3]) 
+                    { 
+                        visited[4][3] = true; changed = true; 
+                    }
+                }
+            }
+        }
+    }
+
+    // Count how many rooms were reached
+    int count = 0;
+    for (int a = 0; a < NUM_FLOORS; a++) 
+    {
+        for (int b = 0; b < ROOMS_PER_FLOOR; b++) 
+        {
+            if (visited[a][b]) 
+            {
+                count++;
+            }
+        }
+    }
+    return (count == TOTAL_ROOMS);
+}
+
+// Convert entity symbol to human-readable name
+const char* getEntityName(char entitySymbol) {
+    switch (entitySymbol) {
+        case ENT_MASTER_KEY:        return "Master Key";
+        case ENT_ENERGY_PACK:       return "Energy Pack (+25 Energy)";
+        case ENT_EMERGENCY_TOOLKIT: return "Emergency Toolkit (+15 Energy)";
+        case ENT_CLUE_4:            return "Clue Digit 4";
+        case ENT_FUSE:              return "Fuse";
+        case ENT_CAT:               return "Stranded Cat";
+        case ENT_CONTROL_PANEL:     return "Control Panel";
+        case ENT_LIFT_PASS:         return "Lift Pass";
+        case ENT_PASSENGER:         return "Injured Passenger";
+        case ENT_MEDICAL_KIT:       return "Medical Kit";
+        case ENT_EMERGENCY_CARD:    return "Emergency Access Card (3 Lift 2 trips)";
+        case ENT_CLUE_2:            return "Clue Digit 2";
+        case ENT_CLUE_7:            return "Clue Digit 7";
+        case ENT_CABINET_TRAIN_KEY: return "Security Cabinet / Train Key";
+        case ENT_CAT_CARRIER:       return "Cat Carrier";
+        case ENT_OBSERVATION_TOKEN: return "Observation Token (+15 Time)";
+        default:                    return "Unknown Entity";
+    }
+}
+
+
+
+
 
 
         
