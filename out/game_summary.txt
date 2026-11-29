@@ -1,22 +1,22 @@
 =================================================
         THE LAST TRAIN - GAME SUMMARY REPORT     
 =================================================
-Mission Outcome  : DEFEAT / ENDED
-Final Score      : 0 / 520
-Remaining Energy : 98 / 100
-Remaining Time   : 49
+Mission Outcome   : DEFEAT / ENDED
+Final Score       : 310 / 520
+Remaining Energy  : 32 / 100
+Remaining Time    : 0
 
 --- OBJECTIVE CHECKLIST ---
-[ ] Master Key Collected (+10)
-[ ] Clue Digit 4 Found in F3-R2 (+10)
-[ ] Clue Digit 2 Found in F4-R3 (+10)
-[ ] Clue Digit 7 Found in F5-R1 (+10)
-[ ] Cabinet Unlocked with Code 427 (+30)
+[X] Master Key Collected (+10)
+[X] Clue Digit 4 Found in F3-R2 (+10)
+[X] Clue Digit 2 Found in F4-R3 (+10)
+[X] Clue Digit 7 Found in F5-R1 (+10)
+[X] Cabinet Unlocked with Code 427 (+30)
 [ ] Train Key Acquired (+10)
-[ ] Fuse Installed at Control Panel (+20)
-[ ] Lift Pass Collected (+20)
-[ ] Injured Passenger Rescued in F4-R1 (+100)
-[ ] Stranded Cat Secured in F3-R3 (+100)
+[X] Fuse Installed at Control Panel (+20)
+[X] Lift Pass Collected (+20)
+[X] Injured Passenger Rescued in F4-R1 (+100)
+[X] Stranded Cat Secured in F3-R3 (+100)
 [ ] Train Prepared & Boarded in F5-R2 (+100)
 [ ] Full Mission Victory Bonus (+100)
 =================================================
